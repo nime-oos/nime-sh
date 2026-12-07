@@ -60,7 +60,12 @@
       borron: ['#f2efe7', '#e2ded6', '#c9c5be', '#1d1c1a', '#fbfaf6', '#8a8680'], base: '#ece8df', tinta: '#1d1c1a', sombra: '#8a8680' },
     { id: 'police', enlace: 'every-breath-you-take', lado: 'lado Q', titulo: 'Every breath you take', src: 'musica/The Police - Every Breath You Take (Official Music Video).mp3',
       lrc: window.LETRA_POLICE_LRC, secciones: window.SECCIONES_POLICE,
-      borron: ['#0b0b0c', '#1c1c1e', '#2e2e31', '#5a5a5e', '#0f0f10', '#d0142c'], base: '#0b0b0c', tinta: '#f2f0ea', sombra: '#d0142c' }
+      borron: ['#0b0b0c', '#1c1c1e', '#2e2e31', '#5a5a5e', '#0f0f10', '#d0142c'], base: '#0b0b0c', tinta: '#f2f0ea', sombra: '#d0142c' },
+    // la copia en pixel art del video del 1 de diciembre: suena solo el doble coro (desde/hasta, en segundos) y la letra
+    // la dibuja la escena en su cuadro de diálogo, así que aquí no lleva LRC
+    { id: 'navidad', enlace: 'last-christmas', lado: 'lado R', titulo: 'Last Christmas', src: 'musica/Wham! - Last Christmas (Official Video).mp3',
+      lrc: '', secciones: [], desde: window.PixelNavidad ? window.PixelNavidad.T_INI : 0, hasta: window.PixelNavidad ? window.PixelNavidad.T_FIN : 0,
+      borron: ['#0e1333', '#18214f', '#253373', '#d62f34', '#ffffff', '#2e7a40'], base: '#0e1333', tinta: '#ffe89a', sombra: '#d62f34' }
   ];
 
   // mini portadas dibujadas con marcador
@@ -270,6 +275,42 @@
       '<circle cx="46" cy="42" r="20" fill="#fff" opacity=".08"/>' +
       '</svg>'
   };
+  // portadita en pixeles: cada letra es un pixel de una cuadrícula de 20x20
+  function pixeles(filas, colores) {
+    var r = '';
+    filas.forEach(function (f, y) {
+      for (var x = 0; x < f.length;) {
+        var ch = f.charAt(x), n = 1;
+        while (f.charAt(x + n) === ch) n++;
+        if (colores[ch]) r += '<rect x="' + x + '" y="' + y + '" width="' + n + '" height="1" fill="' + colores[ch] + '"/>';
+        x += n;
+      }
+    });
+    return '<svg viewBox="0 0 20 20" shape-rendering="crispEdges">' + r + '</svg>';
+  }
+  MINI.navidad = pixeles([
+    '11111111111111111111',
+    '1111w1111111111yy111',
+    '11111111111111yyyy11',
+    '11111kkk111111yyyy11',
+    '12222kkk2222222yy222',
+    '2222kkkkk22222222w22',
+    '22222WWW222222222222',
+    '2222WkWkWo2RR2RR2222',
+    '2222WWWWW2RpRRRRR222',
+    '3333rrrrr3RRRRRRR333',
+    '333WWWWWWW3RRRRR3333',
+    '333WWWRWWW33RRR33333',
+    '333WWWWWWW333R333333',
+    '33WWWWWWWWW333333w33',
+    'SSWWWWWWWWWSSSSSSSSS',
+    'SSWWWWWWWWWSSSSSSSSS',
+    'SSSWWWWWWWSSSSSSSSSS',
+    'sSSSSSSSSSSSSSsSSSSs',
+    'ssSSSSSSsSSSSSssSSss',
+    'ssssssssssssssssssss'
+  ], { '1': '#0e1333', '2': '#18214f', '3': '#253373', w: '#ffffff', y: '#ffe89a', k: '#16161e', W: '#eef4fc', o: '#ff9a3c',
+    r: '#d62f34', R: '#d62f34', p: '#ffc4d8', S: '#d2e2f8', s: '#9ab6e4' });
   // la escena de "Alvafro" pega estas portaditas en su muro de collage y escribe la lista de canciones a mano
   window.MiniPortadas = MINI;
   window.ListaCanciones = CANCIONES.map(function (c) { return { id: c.id, lado: c.lado, titulo: c.titulo }; });
@@ -491,7 +532,7 @@
       aplicar(c);
       audio.pause();
       audio.src = c.src;
-      if (sonando) { audio.currentTime = 0; audio.play().catch(function () {}); }
+      if (sonando) { audio.currentTime = c.desde || 0; audio.play().catch(function () {}); }
       requestAnimationFrame(function () { document.body.classList.remove('cambiando'); });
     }
     if (sinTransicion) { cambiar(); return true; }
@@ -506,12 +547,26 @@
   // la música ya arrancó con el botón "Presioname": a partir de ahí el cambio también cambia el audio
   audio.addEventListener('play', function () { document.body.classList.add('empezo', 'sonando'); });
   audio.addEventListener('pause', function () { document.body.classList.remove('sonando'); });
-  audio.addEventListener('ended', function () {
+  function siguiente() {
     var i = CANCIONES.map(function (o) { return o.id; }).indexOf(actual);
     elegir(CANCIONES[(i + 1) % CANCIONES.length].id);
+  }
+  audio.addEventListener('ended', siguiente);
+  // canciones que suenan solo un pedazo ("desde"/"hasta"): al arrancar (también con "Presioname", que empieza en 0) se
+  // brinca al inicio del pedazo, y al llegar al final sigue la otra canción
+  function cancionActual() { return CANCIONES.filter(function (o) { return o.id === actual; })[0]; }
+  function alInicio() {
+    var c = cancionActual();
+    if (c && c.desde && audio.currentTime < c.desde - .5) audio.currentTime = c.desde;
+  }
+  audio.addEventListener('play', alInicio);
+  audio.addEventListener('playing', alInicio);
+  audio.addEventListener('timeupdate', function () {
+    var c = cancionActual();
+    if (c && c.hasta && !cambiando && audio.currentTime >= c.hasta) siguiente();
   });
 
-  // canción inicial: la del enlace (#humano, #piensas-en-mi, #luna, #labios-rotos, #sone, #luz-de-dia, #ciudad-de-las-luces, #igual-que-ayer, #es-por-ti, #just-the-way-you-are, #cant-take-my-eyes-off-you, #brillas, #virgen, #alvafro, #take-on-me, #every-breath-you-take) o la del lado A.
+  // canción inicial: la del enlace (#humano, #piensas-en-mi, #luna, #labios-rotos, #sone, #luz-de-dia, #ciudad-de-las-luces, #igual-que-ayer, #es-por-ti, #just-the-way-you-are, #cant-take-my-eyes-off-you, #brillas, #virgen, #alvafro, #take-on-me, #every-breath-you-take, #last-christmas) o la del lado A.
   // Primero se busca por enlace y luego por id: #alvafro es la canción "Alvafro" (id "mixtape"), no "Piensas en mí" (id "alvafro").
   var hash = decodeURIComponent(location.hash.replace('#', ''));
   var porEnlace = CANCIONES.filter(function (o) { return o.enlace === hash; })[0] || CANCIONES.filter(function (o) { return o.id === hash; })[0];

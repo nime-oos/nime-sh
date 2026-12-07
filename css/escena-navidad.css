@@ -1,0 +1,46 @@
+/* Escena "Last Christmas" del menú (js/escena-navidad.js): un canvas de pixeles que llena la pantalla y se amplía sin
+   suavizado. La letra va dentro del canvas (cuadro de diálogo), por eso aquí se esconden los subtítulos de siempre. */
+#escena-navidad {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s steps(6);
+  background: #070914;
+}
+
+#escena-navidad.visible {
+  opacity: 1;
+}
+
+body.cambiando #escena-navidad {
+  transition: none !important;
+}
+
+#escena-navidad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+body.cancion-navidad :is(#subtitulo, #subtitulo-sale) {
+  display: none !important;
+}
+
+/* los puntitos de la galaxia no van con los pixeles: aquí la nieve ya cae dentro del dibujo */
+body.cancion-navidad #galaxy-canvas {
+  display: none !important;
+}
+
+body.cancion-navidad #start-btn-container .button {
+  box-shadow: .18em .22em 0 #d62f34;
+}
+
+body.cancion-navidad .flower-message {
+  text-shadow: .06em .08em 0 #d62f34;
+}

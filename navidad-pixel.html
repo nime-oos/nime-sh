@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#070914">
+<title>Last Christmas en pixeles · 1 de diciembre</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="css/navidad-pixel.css">
+</head>
+<body>
+<div id="marco">
+  <canvas id="lienzo" width="1080" height="1920"></canvas>
+  <div id="portada">
+    <div class="cp-tarjeta">
+      <button id="cp-ver" class="cp-boton" disabled>Cargando…</button>
+      <button id="cp-grabar" class="cp-boton cp-sec" disabled>⏺ Grabar video</button>
+      <a id="cp-descargar" class="cp-boton cp-sec" hidden>⬇ Descargar el video</a>
+      <p id="cp-aviso">Toca el video para pausarlo. El mp4 en buena calidad sale con herramientas/video-navidad.mjs --pagina navidad-pixel.html</p>
+    </div>
+  </div>
+  <div id="cp-pausa" hidden>▶</div>
+</div>
+<audio id="musica" src="musica/Wham! - Last Christmas (Official Video).mp3" preload="auto"></audio>
+<script src="js/letra-navidad.js" defer></script>
+<script src="js/pixel-navidad.js" defer></script>
+<script src="js/navidad-pixel.js" defer></script>
+</body>
+</html>
