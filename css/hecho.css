@@ -1,0 +1,686 @@
+/* Escena "Hecho para ti": "El gigante", impreso en risografía a tres tintas (azul, rosa fluorescente y amarillo).
+   El escenario mide 900x1600 unidades; --u es lo que mide una unidad en pixeles (lo calcula js/escena-hecho.js).
+   En celular (vertical) el escenario cubre la pantalla; en pantallas anchas se ve la hoja con sus marcas de imprenta.
+   Cada dibujo es una imagen que se pinta una sola vez; solo se anima transform/opacity. */
+#escena-hecho {
+  --u: 1px;
+  --papel: #f3ecdc;
+  --azul: #2f5bb7;
+  --rosa: #ff4fa8;
+  --amarillo: #ffe000;
+  --morado: #2f1c79;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #1d1f3a;
+  opacity: 0;
+  transition: opacity 1.2s;
+  pointer-events: none;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+#escena-hecho.visible {
+  opacity: 1;
+}
+
+#escena-hecho .hp-escenario {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(900 * var(--u));
+  height: calc(1600 * var(--u));
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: var(--papel);
+}
+
+#escena-hecho.hp-ancho .hp-escenario {
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .45);
+}
+
+/* ---------------------------------------------------------------- la impresión, los planos y sus capas */
+.hp-impresion {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+}
+
+.hp-plano,
+.hp-plano-in,
+.hp-cortina,
+.hp-cortina-in {
+  position: absolute;
+  inset: 0;
+}
+
+.hp-plano,
+.hp-cortina {
+  overflow: hidden;
+}
+
+.hp-plano,
+.hp-plano-in,
+.hp-cortina,
+.hp-cortina-in,
+.hp-cam {
+  will-change: transform;
+}
+
+.hp-cam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.hp-capa {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.hp-capa img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.hp-g,
+.hp-p,
+.hp-cuerpo,
+.hp-j,
+.hp-props,
+.hp-rasgos {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.hp-g,
+.hp-p {
+  will-change: transform, opacity;
+}
+
+/* ---------------------------------------------------------------- los muñecos: caras, ropa y posturas */
+.hp-rasgos .r,
+.hp-rasgos .parpados,
+.hp-rasgos .chapas,
+.hp-p .piernas-sentado,
+.hp-p .ropa-camiseta {
+  visibility: hidden;
+}
+
+.hp-p.cara-normal .r-normal,
+.hp-p.cara-cerrados .r-cerrados,
+.hp-p.cara-risa .r-risa,
+.hp-p.cara-triste .r-triste,
+.hp-p.cara-o .r-o,
+.hp-p.sonrojo .chapas,
+.hp-p.cara-risa .chapas {
+  visibility: visible;
+}
+
+/* parpadeo: cada muñeco con su propio retraso (--pd) */
+.hp-p.cara-normal .parpados,
+.hp-p.cara-o .parpados,
+.hp-p.cara-triste .parpados {
+  visibility: visible;
+  opacity: 0;
+  animation: hp-parpadeo 4.7s var(--pd, 0s) infinite steps(1, end);
+}
+
+@keyframes hp-parpadeo {
+  0%, 95.6% { opacity: 0; }
+  96.4%, 99% { opacity: 1; }
+}
+
+.hp-p.sentado .piernas-sentado {
+  visibility: visible;
+}
+
+.hp-p.sentado .j-cadA,
+.hp-p.sentado .j-cadB,
+.hp-p.camiseta .ropa-sueter,
+.hp-p.sin-bufanda .bufanda,
+.hp-p.sin-brazos .j-homA,
+.hp-p.sin-brazos .j-homB {
+  visibility: hidden;
+}
+
+.hp-p.camiseta .ropa-camiseta {
+  visibility: visible;
+}
+
+/* ---------------------------------------------------------------- el principio: la hoja en blanco, las pasadas y el título */
+.hp-hoja {
+  position: absolute;
+  inset: 0;
+  background: var(--papel);
+}
+
+.hp-rodillo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.hp-titulo {
+  position: absolute;
+  width: calc(780 * var(--u));
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0;
+  transition: opacity .5s;
+}
+
+.hp-titulo.on {
+  opacity: 1;
+}
+
+.hp-titulo h1,
+.hp-titulo p {
+  position: relative;
+  margin: 0;
+}
+
+.hp-titulo h1 {
+  font-size: calc(196 * var(--u));
+  font-weight: 800;
+  font-stretch: 75%;
+  font-variation-settings: 'opsz' 96;
+  line-height: .8;
+  letter-spacing: -.035em;
+}
+
+.hp-titulo p {
+  margin-top: calc(34 * var(--u));
+  font-size: calc(30 * var(--u));
+  font-weight: 600;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.hp-titulo .pa {
+  position: relative;
+  display: block;
+  color: var(--papel);
+}
+
+.hp-titulo p .pa {
+  color: var(--amarillo);
+}
+
+.hp-titulo .pr {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--rosa);
+  transform: translate(calc(-60 * var(--u)), calc(40 * var(--u)));
+  transition: transform 1.1s cubic-bezier(.2, .9, .3, 1);
+}
+
+.hp-titulo h1 .pa {
+  transform: translate(calc(30 * var(--u)), calc(-26 * var(--u)));
+  transition: transform 1.1s cubic-bezier(.2, .9, .3, 1);
+}
+
+.hp-titulo.on .pr {
+  transform: translate(calc(9 * var(--u)), calc(8 * var(--u)));
+}
+
+.hp-titulo.on h1 .pa {
+  transform: none;
+}
+
+.hp-dibujo-dedo {
+  position: absolute;
+  overflow: visible;
+}
+
+/* la lluvia: una tira de gotas que baja sin fin debajo de la nube */
+.hp-gotas {
+  position: absolute;
+  width: calc(560 * var(--u));
+  height: calc(380 * var(--u));
+  overflow: hidden;
+}
+
+.hp-gotas-tira {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(600 * var(--u));
+  animation: hp-lluvia .55s linear infinite;
+  will-change: transform;
+}
+
+.hp-gotas-2 {
+  transform: translateY(-100%);
+}
+
+@keyframes hp-lluvia {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(600 * var(--u))); }
+}
+
+/* la bufanda que se vuelve cobija: se desenrolla de arriba hacia abajo */
+.hp-manta > .hp-capa {
+  transform: scaleY(var(--sy, 0));
+  transform-origin: 50% 0;
+}
+
+/* ---------------------------------------------------------------- subtítulos: etiquetas impresas con dos placas */
+.hp-subs {
+  position: absolute;
+  left: calc(110 * var(--u));
+  right: calc(110 * var(--u));
+  bottom: calc(205 * var(--u));
+  height: 0;
+  transition: bottom .9s cubic-bezier(.3, 0, .2, 1);
+}
+
+/* en la hoja final las últimas líneas quedan pegadas encima de la impresión, no sobre el sello */
+.hp-e-hoja .hp-subs {
+  bottom: calc(350 * var(--u));
+}
+
+.hp-sub {
+  --fondo: var(--papel);
+  --tinta: var(--azul);
+  --placa: var(--rosa);
+  --sombra: var(--rosa);
+  --mezcla: multiply;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max-content;
+  max-width: 100%;
+  isolation: isolate;
+  transform: translateX(-50%) rotate(var(--rot, 0deg));
+  animation: hp-sub-entra .5s cubic-bezier(.2, 1.4, .4, 1) var(--d0, 0s) both;
+}
+
+.hp-sub-coro { --fondo: var(--amarillo); }
+.hp-sub-puente { --fondo: var(--azul); --tinta: var(--papel); --placa: var(--amarillo); --sombra: var(--amarillo); --mezcla: normal; }
+.hp-sub-final { --fondo: var(--rosa); --tinta: var(--azul); --placa: var(--amarillo); --sombra: var(--azul); }
+
+.hp-sub-txt {
+  padding: .2em .55em .3em;
+  background: var(--fondo);
+  box-shadow: calc(9 * var(--u)) calc(9 * var(--u)) 0 var(--sombra);
+  font-size: calc(44 * var(--u));
+  font-weight: 700;
+  font-stretch: 88%;
+  line-height: 1.16;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.hp-sub.sale {
+  animation: hp-sub-sale .45s ease-in both;
+}
+
+@keyframes hp-sub-entra {
+  from { opacity: 0; transform: translateX(-50%) translateY(calc(30 * var(--u))) rotate(calc(var(--rot, 0deg) * -3)) scale(.86); }
+  to { opacity: 1; transform: translateX(-50%) rotate(var(--rot, 0deg)); }
+}
+
+@keyframes hp-sub-sale {
+  from { opacity: 1; transform: translateX(-50%) rotate(var(--rot, 0deg)); }
+  to { opacity: 0; transform: translateX(-50%) translateY(calc(-26 * var(--u))) rotate(var(--rot, 0deg)) scale(.94); }
+}
+
+.hp-sub .pal {
+  position: relative;
+  display: inline-block;
+}
+
+.hp-sub .pa {
+  position: relative;
+  display: inline-block;
+  color: var(--tinta);
+  mix-blend-mode: var(--mezcla);
+  animation: hp-placa-a .42s ease-out var(--d, 0s) both;
+}
+
+.hp-sub .pr {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--placa);
+  mix-blend-mode: var(--mezcla);
+  transform: translate(.05em, .045em);
+  animation: hp-placa-r .62s cubic-bezier(.2, .9, .3, 1) var(--d, 0s) both;
+}
+
+.hp-sub-puente .pr {
+  z-index: -1;
+}
+
+.hp-sub .clave {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.34em;
+  line-height: .9;
+  letter-spacing: -.01em;
+}
+
+.hp-sub .clave .pa {
+  color: var(--morado);
+}
+
+.hp-sub-puente .clave .pa {
+  color: var(--amarillo);
+}
+
+.hp-sub .eco {
+  font-size: .72em;
+  font-weight: 500;
+  opacity: .82;
+}
+
+@keyframes hp-placa-a {
+  from { opacity: 0; transform: translate(.06em, -.2em); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes hp-placa-r {
+  from { opacity: 0; transform: translate(-.24em, .3em); }
+  to { opacity: 1; transform: translate(.05em, .045em); }
+}
+
+/* ---------------------------------------------------------------- el final: la hoja impresa, el sello y la firma */
+.hp-hoja-final {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s .4s;
+}
+
+.hp-e-hoja .hp-hoja-final {
+  opacity: 1;
+}
+
+.hp-hoja-final i {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.hp-hoja-final i::before,
+.hp-hoja-final i::after {
+  content: '';
+  position: absolute;
+  background: var(--azul);
+}
+
+.hp-hoja-final i::before {
+  top: calc(-1 * var(--u));
+  width: calc(46 * var(--u));
+  height: calc(2 * var(--u));
+}
+
+.hp-hoja-final i::after {
+  left: calc(-1 * var(--u));
+  width: calc(2 * var(--u));
+  height: calc(46 * var(--u));
+}
+
+.hp-hoja-final .m1 { left: calc(135 * var(--u)); top: calc(160 * var(--u)); }
+.hp-hoja-final .m2 { left: calc(765 * var(--u)); top: calc(160 * var(--u)); }
+.hp-hoja-final .m3 { left: calc(135 * var(--u)); top: calc(1280 * var(--u)); }
+.hp-hoja-final .m4 { left: calc(765 * var(--u)); top: calc(1280 * var(--u)); }
+.hp-hoja-final .m1::before,
+.hp-hoja-final .m3::before { right: calc(16 * var(--u)); }
+.hp-hoja-final .m2::before,
+.hp-hoja-final .m4::before { left: calc(16 * var(--u)); }
+.hp-hoja-final .m1::after,
+.hp-hoja-final .m2::after { bottom: calc(16 * var(--u)); }
+.hp-hoja-final .m3::after,
+.hp-hoja-final .m4::after { top: calc(16 * var(--u)); }
+
+.hp-pie-final {
+  position: absolute;
+  left: calc(135 * var(--u));
+  top: calc(1296 * var(--u));
+  width: calc(630 * var(--u));
+  height: calc(150 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  transition: opacity .6s;
+}
+
+.hp-e-hoja .hp-pie-final {
+  opacity: 1;
+}
+
+.hp-sello {
+  position: relative;
+  flex: none;
+  width: calc(118 * var(--u));
+  height: calc(118 * var(--u));
+  border: calc(6 * var(--u)) solid var(--rosa);
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--rosa);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transform: rotate(-14deg) scale(1.8);
+}
+
+.hp-sello::after {
+  content: '';
+  position: absolute;
+  inset: calc(6 * var(--u));
+  border: calc(2 * var(--u)) dashed var(--rosa);
+  border-radius: 50%;
+}
+
+.hp-sello b {
+  font-size: calc(46 * var(--u));
+  font-weight: 800;
+  line-height: .9;
+}
+
+.hp-sello span {
+  font-size: calc(11 * var(--u));
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.hp-e-sello .hp-sello {
+  opacity: .92;
+  transform: rotate(-14deg);
+  transition: transform .28s cubic-bezier(.5, 0, .7, 1.4), opacity .12s;
+}
+
+.hp-firma {
+  flex: none;
+  width: calc(290 * var(--u));
+  height: calc(62 * var(--u));
+  overflow: visible;
+}
+
+.hp-firma path {
+  fill: none;
+  stroke: var(--azul);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1500;
+  stroke-dashoffset: 1500;
+}
+
+.hp-e-firma .hp-firma path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.8s cubic-bezier(.4, 0, .3, 1);
+}
+
+.hp-fin-txt {
+  margin: 0;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: calc(76 * var(--u));
+  line-height: 1;
+  color: var(--azul);
+  opacity: 0;
+}
+
+.hp-e-firma .hp-fin-txt {
+  opacity: 1;
+  transition: opacity 1s 1.2s;
+}
+
+/* ---------------------------------------------------------------- marcas de imprenta (solo en pantallas anchas) */
+.hp-marcas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(900 * var(--u));
+  height: calc(1600 * var(--u));
+  transform: translate(-50%, -50%);
+  display: none;
+}
+
+.hp-ancho .hp-marcas {
+  display: block;
+}
+
+.hp-marcas i {
+  position: absolute;
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  border: 0 solid rgba(243, 236, 220, .55);
+}
+
+.hp-marcas .c1 { left: calc(-58 * var(--u)); top: calc(-58 * var(--u)); border-width: 0 calc(2 * var(--u)) calc(2 * var(--u)) 0; }
+.hp-marcas .c2 { right: calc(-58 * var(--u)); top: calc(-58 * var(--u)); border-width: 0 0 calc(2 * var(--u)) calc(2 * var(--u)); }
+.hp-marcas .c3 { left: calc(-58 * var(--u)); bottom: calc(-58 * var(--u)); border-width: calc(2 * var(--u)) calc(2 * var(--u)) 0 0; }
+.hp-marcas .c4 { right: calc(-58 * var(--u)); bottom: calc(-58 * var(--u)); border-width: calc(2 * var(--u)) 0 0 calc(2 * var(--u)); }
+
+.hp-barras {
+  position: absolute;
+  left: calc(-76 * var(--u));
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  transform: translateY(-50%);
+}
+
+.hp-barras i {
+  position: static;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border: 0;
+}
+
+.hp-barras i:nth-child(1) { background: var(--azul); }
+.hp-barras i:nth-child(2) { background: var(--rosa); }
+.hp-barras i:nth-child(3) { background: var(--amarillo); }
+.hp-barras i:nth-child(4) { background: var(--morado); }
+.hp-barras i:nth-child(5) { background: #ff4a2a; }
+.hp-barras i:nth-child(6) { background: #2f5b2a; }
+
+.hp-marcas p {
+  position: absolute;
+  right: calc(-50 * var(--u));
+  top: 50%;
+  margin: 0;
+  font-size: calc(17 * var(--u));
+  font-weight: 600;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(243, 236, 220, .6);
+  transform: translate(50%, -50%) rotate(90deg);
+}
+
+/* ---------------------------------------------------------------- grano del papel y estampita al tocar */
+.hp-grano {
+  position: absolute;
+  inset: 0;
+  background-size: 220px 220px;
+  opacity: .85;
+  pointer-events: none;
+}
+
+.hp-estampa {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  transform: rotate(var(--g, 0deg));
+  animation: hp-estampa 1.9s ease-out both;
+  pointer-events: none;
+}
+
+.hp-estampa i {
+  position: absolute;
+  inset: 0;
+  background: no-repeat center / contain;
+}
+
+.hp-estampa .r {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cpath d='M0 15C-20 3-17-13-8-13-3-13 0-9 0-6 0-9 3-13 8-13 17-13 20 3 0 15Z' fill='%23ff4fa8'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.hp-estampa .a {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cpath d='M0 15C-20 3-17-13-8-13-3-13 0-9 0-6 0-9 3-13 8-13 17-13 20 3 0 15Z' fill='none' stroke='%23f3ecdc' stroke-width='2.4'/%3E%3C/svg%3E");
+  transform: translate(4px, -3px);
+}
+
+@keyframes hp-estampa {
+  0% { opacity: 0; transform: rotate(var(--g, 0deg)) scale(1.7); }
+  12% { opacity: 1; transform: rotate(var(--g, 0deg)) scale(.94); }
+  20% { transform: rotate(var(--g, 0deg)) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--g, 0deg)) scale(1); }
+}
+
+/* mientras se pinta todo por primera vez (para que después no dé tirones) */
+.hp-precalienta .hp-impresion {
+  opacity: .01;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-sub,
+  .hp-sub .pa,
+  .hp-sub .pr,
+  .hp-sub.sale,
+  .hp-estampa,
+  .hp-gotas-tira {
+    animation-duration: .01s;
+  }
+
+  .hp-titulo .pr,
+  .hp-titulo h1 .pa {
+    transition: none;
+  }
+}
