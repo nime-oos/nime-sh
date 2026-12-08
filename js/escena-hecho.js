@@ -18,7 +18,7 @@
   var B0 = 35.19, BEAT = 60 / 96; // 96 golpes por minuto, medido del audio
   var NS = 'http://www.w3.org/2000/svg';
 
-  var construida = false, activa = false, u = 1;
+  var construida = false, activa = false, corriendo = false, u = 1;
   var escenario, impresion, planos = [], subs, rodillos = {}, grano, final = {};
 
   // ---------------------------------------------------------------- utilidades
@@ -949,9 +949,8 @@
     grano = el('div', 'hp-grano');
     hacerGrano();
     construida = true;
-    // todo se pinta una vez casi invisible para que no dé tirón después
-    escena.classList.add('hp-precalienta');
-    setTimeout(function () { escena.classList.remove('hp-precalienta'); planos.forEach(function (pl) { pl.visible = null; }); }, 700);
+    // (no se precalienta todo de golpe: en un teléfono pintar los siete planos a la vez se acaba la memoria de la
+    // tarjeta gráfica y la pantalla parpadea. Cada plano ya se muestra 1.6 s antes de su cortina para que esté listo.)
   }
   // el grano de la risografía: puntitos sin tinta y motitas de tinta (una sola textura chiquita que se repite)
   function hacerGrano() {
@@ -984,7 +983,6 @@
       var sig = planos[i + 1];
       var desde = pl.cortina ? pl.cortina[0] - 1.6 : -1, hasta = sig ? sig.cortina[1] + .05 : 1e9;
       var vis = t >= desde && t < hasta;
-      if (escena.classList.contains('hp-precalienta')) vis = true;
       if (pl.visible !== vis) { pl.raiz.style.display = vis ? '' : 'none'; pl.visible = vis; }
       if (!vis) return;
       var k = pl.cortina ? suaveCortina(lim((t - pl.cortina[0]) / (pl.cortina[1] - pl.cortina[0]), 0, 1)) : 1;
@@ -1082,7 +1080,7 @@
   });
 
   function bucle(ts) {
-    if (!activa) return;
+    if (!activa) { corriendo = false; return; }
     requestAnimationFrame(bucle);
     var dt = Math.min(.1, (ts - (ultimoTs || ts)) / 1000);
     ultimoTs = ts;
@@ -1096,13 +1094,16 @@
   window.Escenas = window.Escenas || {};
   window.Escenas.hecho = {
     el: escena,
+    // arma la escena sin mostrarla (para hacerlo mientras el cierre sigue cerrado)
+    preparar: function () { if (!construida) construir(); },
     activar: function () {
       if (!construida) construir();
-      activa = true;
       escena.classList.add('visible');
+      if (activa) return;
+      activa = true;
       medir();
       ultimoTs = 0;
-      requestAnimationFrame(bucle);
+      if (!corriendo) { corriendo = true; requestAnimationFrame(bucle); }
     },
     desactivar: function () {
       activa = false;

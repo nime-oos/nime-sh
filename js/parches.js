@@ -116,6 +116,7 @@
   function abrir() {
     if (!cerrado || abriendo) return;
     cerrado = false;
+    encenderEscena();
     if (!audio.dataset.empezo) arrancar();
     animarP(1, (1 - p) * 1100 + 200, function () {
       cierre.classList.add('fuera');
@@ -132,6 +133,7 @@
   var x0 = 0, p0 = 0, movio = false;
   cierre.addEventListener('pointerdown', function (e) {
     if (!cerrado || abriendo) return;
+    prepararEscena();
     arrastrando = true; movio = false; x0 = e.clientX; p0 = p;
     cierre.setPointerCapture && cierre.setPointerCapture(e.pointerId);
   });
@@ -254,12 +256,17 @@
   panel.addEventListener('touchend', function (e) { if (yIni != null && e.changedTouches[0].clientY - yIni > 70) cerrarCosturero(); yIni = null; }, { passive: true });
 
   // ---------------------------------------------------------------- canciones
-  var actual = null;
+  // La escena no se arma al cargar (en un teléfono eso tarda unos segundos y retrasa la primera pantalla) ni se
+  // enciende debajo del cierre (pintarla tapada hace parpadear el cierre): se arma cuando el cierre ya se ve, o en
+  // cuanto alguien lo toca, y se enciende al abrirlo.
+  var actual = null, escenaEncendida = false;
+  function prepararEscena() { var esc = window.Escenas[actual]; if (esc && esc.preparar) esc.preparar(); }
+  function encenderEscena() { escenaEncendida = true; var esc = window.Escenas[actual]; if (esc) esc.activar(); }
   function aplicar(c) {
     CANCIONES.forEach(function (o) {
       var esc = window.Escenas[o.id];
       if (!esc) return;
-      if (o.id === c.id) esc.activar(); else esc.desactivar();
+      if (o.id === c.id) { if (escenaEncendida) esc.activar(); } else esc.desactivar();
       if (botones[o.id]) botones[o.id].classList.toggle('activo', o.id === c.id);
     });
     actual = c.id;
@@ -291,5 +298,6 @@
   aplicar(inicial);
   dibujarCierre();
   requestAnimationFrame(function () { document.body.classList.add('listo'); });
+  setTimeout(prepararEscena, 1800);
   window.Parches = { abrir: abrir, elegir: elegir, canciones: CANCIONES };
 })();

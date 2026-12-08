@@ -15,13 +15,17 @@
   overflow: hidden;
   background: #1d1f3a;
   opacity: 0;
-  transition: opacity 1.2s;
+  /* mientras no se ve (debajo del cierre) no se pinta nada: así el cierre no parpadea en el teléfono */
+  visibility: hidden;
+  transition: opacity 1.2s, visibility 0s 1.2s;
   pointer-events: none;
   font-family: 'Bricolage Grotesque', system-ui, sans-serif;
 }
 
 #escena-hecho.visible {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 1.2s;
 }
 
 #escena-hecho .hp-escenario {
@@ -662,11 +666,6 @@
   20% { transform: rotate(var(--g, 0deg)) scale(1); }
   70% { opacity: 1; }
   100% { opacity: 0; transform: rotate(var(--g, 0deg)) scale(1); }
-}
-
-/* mientras se pinta todo por primera vez (para que después no dé tirones) */
-.hp-precalienta .hp-impresion {
-  opacity: .01;
 }
 
 @media (prefers-reduced-motion: reduce) {
