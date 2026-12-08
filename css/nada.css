@@ -1,0 +1,680 @@
+/* Escena "No digas nada": una película muda dibujada en tinta y entintada a mano (sepia, azul de noche, ámbar) que
+   al final se llena de color. El escenario mide 900x1600 unidades; --u es lo que mide una unidad en pixeles (lo
+   calcula js/escena-nada.js). En celular (vertical) el escenario cubre la pantalla; en pantallas anchas se ve el
+   cuadro de la película con su tira de perforaciones. Cada dibujo es una imagen que se pinta una sola vez; solo se
+   anima transform/opacity (y el iris, que recorta el cuadro en un círculo). */
+#escena-nada {
+  --u: 1px;
+  --c-papel: #f0e4c8;
+  --c-tinta: #1c120b;
+  --crema: #efe3c4;
+  --negro: #120b07;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #0b0806;
+  opacity: 0;
+  /* mientras no se ve (debajo del cierre) no se pinta nada: así el cierre no parpadea en el teléfono */
+  visibility: hidden;
+  transition: opacity 1.2s, visibility 0s 1.2s;
+  pointer-events: none;
+  font-family: 'IM Fell English', Georgia, serif;
+}
+
+#escena-nada.visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1.2s;
+}
+
+#escena-nada .nd-escenario {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(900 * var(--u));
+  height: calc(1600 * var(--u));
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: var(--negro);
+}
+
+#escena-nada.nd-ancho .nd-escenario {
+  border-radius: calc(22 * var(--u));
+  box-shadow: 0 0 0 calc(8 * var(--u)) #050302, 0 30px 90px rgba(0, 0, 0, .6);
+}
+
+/* ---------------------------------------------------------------- la película, los rollos y sus capas */
+.nd-pelicula,
+.nd-plano,
+.nd-guia {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.nd-cam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.nd-capa {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.nd-capa img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.nd-g,
+.nd-p,
+.nd-cuerpo,
+.nd-j,
+.nd-props,
+.nd-rasgos {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.nd-g,
+.nd-p {
+  will-change: transform, opacity;
+}
+
+.nd-oscuro {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nd-destello {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--papel);
+}
+
+/* ---------------------------------------------------------------- los muñecos: caras, ropa y posturas */
+.nd-rasgos .r,
+.nd-rasgos .parpados,
+.nd-rasgos .chapas,
+.nd-p .piernas-sentado,
+.nd-p .ropa-camisa {
+  visibility: hidden;
+}
+
+.nd-p.cara-normal .r-normal,
+.nd-p.cara-cerrados .r-cerrados,
+.nd-p.cara-risa .r-risa,
+.nd-p.cara-triste .r-triste,
+.nd-p.cara-o .r-o,
+.nd-p.sonrojo .chapas,
+.nd-p.cara-risa .chapas {
+  visibility: visible;
+}
+
+/* parpadeo: cada muñeco con su propio retraso (--pd) */
+.nd-p.cara-normal .parpados,
+.nd-p.cara-o .parpados,
+.nd-p.cara-triste .parpados {
+  visibility: visible;
+  opacity: 0;
+  animation: nd-parpadeo 4.7s var(--pd, 0s) infinite steps(1, end);
+}
+
+@keyframes nd-parpadeo {
+  0%, 95.6% { opacity: 0; }
+  96.4%, 99% { opacity: 1; }
+}
+
+.nd-p.sentado .piernas-sentado,
+.nd-p.camisa .ropa-camisa {
+  visibility: visible;
+}
+
+.nd-p.sentado .j-cadA,
+.nd-p.sentado .j-cadB,
+.nd-p.camisa .ropa-abrigo {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- texto dentro del mundo (letreros, etiquetas) */
+.nd-txt {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-align: center;
+  line-height: 1;
+  color: var(--tinta);
+}
+
+.nd-letrero {
+  font-family: 'Limelight', Georgia, serif;
+  letter-spacing: .06em;
+}
+
+.nd-letrero small {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-style: italic;
+  font-size: .6em;
+  letter-spacing: .02em;
+}
+
+.nd-kg,
+.nd-salida,
+.nd-marquesina {
+  font-family: 'Limelight', Georgia, serif;
+  line-height: .92;
+}
+
+.nd-salida {
+  letter-spacing: .24em;
+}
+
+.nd-marquesina {
+  letter-spacing: .08em;
+}
+
+.nd-marquesina small {
+  display: block;
+  margin-top: .3em;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-style: italic;
+  font-size: .5em;
+  letter-spacing: .04em;
+}
+
+.nd-pum-txt {
+  font-family: 'Limelight', Georgia, serif;
+  color: var(--papel);
+  -webkit-text-stroke: calc(4 * var(--u)) var(--tinta);
+  paint-order: stroke fill;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+
+/* las hojas del calendario, las tarjetitas que se cuentan, el globo de texto y el sello */
+.nd-hoja {
+  position: absolute;
+  width: calc(116 * var(--u));
+  height: calc(120 * var(--u));
+  margin: calc(-60 * var(--u)) 0 0 calc(-58 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--papel);
+  outline: calc(2 * var(--u)) solid var(--tinta);
+  font: 400 calc(64 * var(--u)) / 1 'Limelight', Georgia, serif;
+  color: var(--tinta);
+  will-change: transform, opacity;
+}
+
+.nd-hoja.ayer {
+  font-size: calc(34 * var(--u));
+  letter-spacing: .06em;
+  will-change: auto;
+}
+
+.nd-tarjeta {
+  position: absolute;
+  padding: .22em .5em .3em;
+  transform: translate(-50%, -50%);
+  background: var(--tinta);
+  color: var(--papel);
+  outline: calc(2 * var(--u)) solid var(--papel);
+  outline-offset: calc(-6 * var(--u));
+  font: italic calc(40 * var(--u)) / 1 'IM Fell English', Georgia, serif;
+  white-space: nowrap;
+}
+
+.nd-globo {
+  position: absolute;
+  padding: .45em .7em .5em;
+  transform: translate(-50%, -50%);
+  background: var(--tinta);
+  color: var(--papel);
+  outline: calc(3 * var(--u)) double var(--papel);
+  outline-offset: calc(-9 * var(--u));
+  font: italic calc(44 * var(--u)) / 1 'IM Fell English', Georgia, serif;
+  white-space: nowrap;
+}
+
+.nd-globo b {
+  display: inline-block;
+  font-weight: 400;
+  will-change: transform, opacity;
+}
+
+.nd-sello {
+  position: absolute;
+  padding: .12em .4em .16em;
+  transform: translate(-50%, -50%) rotate(-11deg);
+  border: calc(6 * var(--u)) solid #c0303a;
+  color: #c0303a;
+  font: 400 calc(40 * var(--u)) / 1 'Limelight', Georgia, serif;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+}
+
+.nd-fin {
+  mix-blend-mode: normal;
+  text-align: center;
+  color: #f1d27a;
+  text-shadow: 0 calc(3 * var(--u)) 0 #5a0f16;
+}
+
+.nd-fin b {
+  display: block;
+  font: 400 calc(190 * var(--u)) / .9 'Limelight', Georgia, serif;
+}
+
+.nd-fin small {
+  display: block;
+  margin-top: calc(26 * var(--u));
+  font: italic calc(34 * var(--u)) / 1 'IM Fell English', Georgia, serif;
+  letter-spacing: .1em;
+  color: #f4e6c4;
+}
+
+/* el gis que dibuja la puerta y el humo del cerillo: líneas que se van dibujando */
+.nd-linea {
+  position: absolute;
+  overflow: visible;
+}
+
+.nd-linea path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------------------------------------------------------------- la lluvia (y los corazones, y los pétalos) */
+.nd-lluvia {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nd-lluvia-tira {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  animation: nd-cae .5s linear infinite;
+  will-change: transform;
+}
+
+.nd-lluvia.lenta .nd-lluvia-tira {
+  animation-duration: 6.5s;
+}
+
+.nd-lluvia.quieta .nd-lluvia-tira {
+  animation-play-state: paused;
+}
+
+@keyframes nd-cae {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(800 * var(--u))); }
+}
+
+/* ---------------------------------------------------------------- la cuenta regresiva del proyector y el título */
+.nd-guia {
+  background: #d9c59c;
+}
+
+.nd-cuenta {
+  position: absolute;
+  inset: 0;
+}
+
+.nd-barrido {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2400 * var(--u));
+  height: calc(2400 * var(--u));
+  margin: calc(-1200 * var(--u)) 0 0 calc(-1200 * var(--u));
+  background: conic-gradient(rgba(42, 26, 14, .38) 0deg var(--ang, 0deg), transparent var(--ang, 0deg));
+}
+
+.nd-mira {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nd-mira circle,
+.nd-mira path {
+  fill: none;
+  stroke: #2a1a0e;
+  stroke-width: 7;
+}
+
+.nd-num {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  font: 400 calc(440 * var(--u)) / 1 'Limelight', Georgia, serif;
+  color: #2a1a0e;
+}
+
+.nd-titulo,
+.nd-cartel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--negro);
+  color: var(--crema);
+}
+
+.nd-titulo {
+  opacity: 0;
+}
+
+.nd-titulo-in,
+.nd-cartel-in {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(660 * var(--u));
+  border: calc(6 * var(--u)) double var(--crema);
+  outline: calc(2 * var(--u)) solid var(--crema);
+  outline-offset: calc(16 * var(--u));
+  text-align: center;
+}
+
+.nd-titulo-in {
+  padding: calc(120 * var(--u)) calc(40 * var(--u)) calc(110 * var(--u));
+}
+
+.nd-cartel-in {
+  padding: calc(150 * var(--u)) calc(56 * var(--u)) calc(110 * var(--u));
+}
+
+.nd-pre,
+.nd-subt {
+  margin: 0;
+  font: italic calc(34 * var(--u)) / 1 'IM Fell English', Georgia, serif;
+  letter-spacing: .08em;
+}
+
+.nd-pre {
+  margin-bottom: calc(46 * var(--u));
+}
+
+.nd-titulo h1 {
+  margin: 0;
+  font: 400 calc(140 * var(--u)) / .92 'Limelight', Georgia, serif;
+}
+
+.nd-filete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(18 * var(--u));
+  width: 64%;
+  margin: calc(44 * var(--u)) auto;
+}
+
+.nd-filete i {
+  flex: 1;
+  height: calc(2 * var(--u));
+  background: currentColor;
+}
+
+.nd-filete span {
+  font-size: calc(30 * var(--u));
+  line-height: 1;
+}
+
+/* esquinas escalonadas (art déco) */
+.nd-cartel-in .es,
+.nd-titulo-in .es {
+  position: absolute;
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  border: 0 solid var(--crema);
+}
+
+.nd-cartel-in .es::after,
+.nd-titulo-in .es::after {
+  content: '';
+  position: absolute;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border: 0 solid var(--crema);
+}
+
+.es.e1 { left: calc(18 * var(--u)); top: calc(18 * var(--u)); border-width: calc(3 * var(--u)) 0 0 calc(3 * var(--u)); }
+.es.e2 { right: calc(18 * var(--u)); top: calc(18 * var(--u)); border-width: calc(3 * var(--u)) calc(3 * var(--u)) 0 0; }
+.es.e3 { left: calc(18 * var(--u)); bottom: calc(18 * var(--u)); border-width: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); }
+.es.e4 { right: calc(18 * var(--u)); bottom: calc(18 * var(--u)); border-width: 0 calc(3 * var(--u)) calc(3 * var(--u)) 0; }
+.es.e1::after { left: calc(9 * var(--u)); top: calc(9 * var(--u)); border-width: calc(3 * var(--u)) 0 0 calc(3 * var(--u)); }
+.es.e2::after { right: calc(9 * var(--u)); top: calc(9 * var(--u)); border-width: calc(3 * var(--u)) calc(3 * var(--u)) 0 0; }
+.es.e3::after { left: calc(9 * var(--u)); bottom: calc(9 * var(--u)); border-width: 0 0 calc(3 * var(--u)) calc(3 * var(--u)); }
+.es.e4::after { right: calc(9 * var(--u)); bottom: calc(9 * var(--u)); border-width: 0 calc(3 * var(--u)) calc(3 * var(--u)) 0; }
+
+/* ---------------------------------------------------------------- los letreros grandes (intertítulos) */
+.nd-cartel {
+  display: none;
+  will-change: transform, opacity;
+}
+
+/* la raya negra entre cuadro y cuadro (se ve cuando la película "brinca") */
+.nd-cartel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: calc(90 * var(--u));
+  background: #000;
+}
+
+.nd-cartel p {
+  margin: 0;
+  font: italic calc(96 * var(--u)) / 1.06 'IM Fell English', Georgia, serif;
+  text-wrap: balance;
+}
+
+.nd-cartel .nd-filete {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------- subtítulos: cartelitas de cine mudo */
+.nd-subs {
+  position: absolute;
+  left: calc(96 * var(--u));
+  right: calc(96 * var(--u));
+  bottom: calc(196 * var(--u));
+  height: 0;
+}
+
+.nd-sub {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max-content;
+  max-width: 100%;
+  transform: translateX(-50%);
+  animation: nd-sub-entra .42s linear var(--d0, 0s) both;
+}
+
+.nd-sub-in {
+  padding: .28em .75em .36em;
+  background: var(--c-tinta);
+  color: var(--c-papel);
+  border: calc(4 * var(--u)) double var(--c-papel);
+  outline: calc(5 * var(--u)) solid var(--c-tinta);
+  font: calc(42 * var(--u)) / 1.16 'IM Fell English', Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.nd-sub i {
+  font-size: .82em;
+  opacity: .86;
+}
+
+.nd-sub.sale {
+  animation: nd-sub-sale .3s ease-in both;
+}
+
+@keyframes nd-sub-entra {
+  0% { opacity: 0; }
+  18% { opacity: .75; }
+  30% { opacity: .25; }
+  48% { opacity: 1; }
+  60% { opacity: .7; }
+  100% { opacity: 1; }
+}
+
+@keyframes nd-sub-sale {
+  to { opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- la película vieja: grano, rayas, motas, parpadeo */
+.nd-grano {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(900 * var(--u) + 256px);
+  height: calc(1600 * var(--u) + 256px);
+  background-size: 256px 256px;
+  opacity: .5;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.nd-raya {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(2 * var(--u));
+  height: 100%;
+  background: rgba(250, 240, 215, .32);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.nd-raya + .nd-raya {
+  width: calc(1.4 * var(--u));
+  background: rgba(20, 12, 6, .42);
+}
+
+.nd-mota {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(28 * var(--u));
+  height: calc(32 * var(--u));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nd-mota svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.nd-mota path {
+  fill: none;
+  stroke: rgba(15, 9, 5, .8);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.nd-parpadeo {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: .04;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* la ventanilla del proyector: esquinas redondeadas y orillas que se oscurecen */
+.nd-ventanilla {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: calc(22 * var(--u));
+  box-shadow: inset 0 0 calc(150 * var(--u)) calc(6 * var(--u)) rgba(10, 6, 3, .5);
+}
+
+/* ---------------------------------------------------------------- la tira de la película (solo en pantallas anchas) */
+.nd-tira {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(110 * var(--u));
+  background: #17120d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 110'%3E%3Crect x='15' y='30' width='40' height='50' rx='8' fill='%23e9dcbc' fill-opacity='.8'/%3E%3C/svg%3E") repeat-y center / calc(70 * var(--u)) calc(110 * var(--u));
+  box-shadow: inset 0 0 0 calc(3 * var(--u)) #0b0806;
+}
+
+.nd-ancho .nd-tira {
+  display: block;
+}
+
+.nd-tira-a {
+  right: calc(50% + 468 * var(--u));
+}
+
+.nd-tira-b {
+  left: calc(50% + 468 * var(--u));
+}
+
+.nd-tira span {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10 * var(--u));
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font: calc(15 * var(--u)) / 1 'IM Fell English', Georgia, serif;
+  letter-spacing: .42em;
+  color: rgba(233, 205, 150, .5);
+}
+
+.nd-tira-a span {
+  left: auto;
+  right: calc(100% + 10 * var(--u));
+  transform: translateY(-50%) rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nd-sub,
+  .nd-sub.sale,
+  .nd-lluvia-tira {
+    animation-duration: .01s;
+  }
+}

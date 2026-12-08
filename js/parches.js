@@ -23,14 +23,26 @@
       '<path d="M-24 22 H24" stroke="#e2485a" stroke-width="6"/><path d="M-10 -23 Q0 -12 10 -23" stroke="#e2485a" stroke-width="4" fill="none"/>' +
       '<path d="M0 14 C-12 6 -12 -6 -4 -6 C-1 -6 0 -3 0 -2 C0 -3 1 -6 4 -6 C12 -6 12 6 0 14Z" fill="#f3e7cb"/>' +
       '<path d="M30 -44 L46 -28" stroke="#d4d8e0" stroke-width="3" stroke-linecap="round"/><path d="M44 -30 C58 -10 30 6 40 26 C46 38 30 46 22 40" stroke="#d0293a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
+    // un rollo de película con el corazón en medio y la cinta que se sale
+    nada: '<svg viewBox="-64 -64 128 128">' + borde(52, '#24170f', '#efe3c4') +
+      '<path d="M8 18 C24 30 34 36 46 30" stroke="#0b0a1a" stroke-opacity=".3" stroke-width="15" fill="none" transform="translate(1.5 3)"/>' +
+      '<path d="M8 18 C24 30 34 36 46 30" stroke="#1a110b" stroke-width="15" fill="none"/>' +
+      '<path d="M8 18 C24 30 34 36 46 30" stroke="#e9dcbc" stroke-width="3" stroke-dasharray="3 4" fill="none" transform="translate(0 -4.5)"/>' +
+      '<path d="M8 18 C24 30 34 36 46 30" stroke="#e9dcbc" stroke-width="3" stroke-dasharray="3 4" fill="none" transform="translate(0 4.5)"/>' +
+      '<g transform="translate(-6 -6)"><circle r="33" fill="#0b0a1a" opacity=".35" transform="translate(1.5 3)"/><circle r="33" fill="#d9c49a"/>' +
+      '<circle r="33" fill="none" stroke="#8a6a3a" stroke-width="3"/><circle r="27" fill="none" stroke="#8a6a3a" stroke-width="1.5" stroke-dasharray="2 3"/>' +
+      '<g fill="#24170f"><circle cx="0" cy="-18" r="8"/><circle cx="17.1" cy="-5.6" r="8"/><circle cx="10.6" cy="14.6" r="8"/><circle cx="-10.6" cy="14.6" r="8"/><circle cx="-17.1" cy="-5.6" r="8"/></g>' +
+      '<path d="M0 6 C-9 0 -9 -8 -3 -8 C-1 -8 0 -6 0 -5 C0 -6 1 -8 3 -8 C9 -8 9 0 0 6Z" fill="#d0293a"/></g></svg>',
     pronto: '<svg viewBox="-64 -64 128 128"><circle r="54" fill="none" stroke="#e8dcc0" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" opacity=".7"/></svg>'
   };
 
   var CANCIONES = [
     { id: 'hecho', enlace: 'hecho-para-ti', titulo: 'Hecho para ti', artista: 'LATIN MAFIA × Omar Apollo',
-      src: 'musica/LATIN MAFIA x Omar Apollo - Hecho para ti (Video Oficial).mp3' }
+      src: 'musica/LATIN MAFIA x Omar Apollo - Hecho para ti (Video Oficial).mp3' },
+    { id: 'nada', enlace: 'no-digas-nada', titulo: 'No digas nada', artista: 'LATIN MAFIA',
+      src: 'musica/LATIN MAFIA - No digas nada (LYRIC VIDEO).mp3' }
   ];
-  var EXTRAS = [{ tipo: 'pronto' }, { tipo: 'pronto' }, { tipo: 'pronto' }];
+  var EXTRAS = [{ tipo: 'pronto' }, { tipo: 'pronto' }];
 
   // ---------------------------------------------------------------- mezclilla (textura dibujada una vez)
   (function mezclilla() {
@@ -280,6 +292,8 @@
     audio.pause();
     cerrarYAbrir(c, function () {
       aplicar(c);
+      // con el cierre ya cerrado se arma la escena nueva (si se armara al abrir, el cierre se trabaría)
+      prepararEscena();
       audio.currentTime = 0;
       audio.dataset.empezo = '';
     });
