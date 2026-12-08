@@ -99,6 +99,13 @@
   will-change: transform, opacity;
 }
 
+/* cada articulación en su propia capa: al mover brazos y piernas el teléfono solo acomoda capas, no vuelve a pintar el muñeco */
+.nd-j,
+.nd-rasgos,
+.nd-props {
+  will-change: transform;
+}
+
 .nd-oscuro {
   position: absolute;
   inset: 0;
@@ -273,11 +280,9 @@
   font: 400 calc(40 * var(--u)) / 1 'Limelight', Georgia, serif;
   letter-spacing: .08em;
   white-space: nowrap;
-  mix-blend-mode: multiply;
 }
 
 .nd-fin {
-  mix-blend-mode: normal;
   text-align: center;
   color: #f1d27a;
   text-shadow: 0 calc(3 * var(--u)) 0 #5a0f16;

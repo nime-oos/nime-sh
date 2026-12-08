@@ -58,8 +58,11 @@
   function mezcla(a, b, k) { return a + (b - a) * k; }
   function rampa(t, a, b) { return suav((t - a) / (b - a)); }
   function lineal(t, a, b) { return lim((t - a) / (b - a), 0, 1); }
-  function mostrar(e, on) { var v = on ? '1' : '0'; if (e._o !== v) { e.style.opacity = v; e._o = v; } }
-  function opac(e, v) { v = (+v).toFixed(3); if (e._o !== v) { e.style.opacity = v; e._o = v; } }
+  // lo que no se ve tampoco se pinta (visibility), para que el teléfono no gaste en capas invisibles
+  function mostrar(e, on) { var v = on ? '1' : '0'; if (e._o !== v) { e.style.opacity = v; e.style.visibility = on ? '' : 'hidden'; e._o = v; } }
+  function opac(e, v) { v = (+v).toFixed(2); if (e._o !== v) { e.style.opacity = v; e.style.visibility = +v > 0 ? '' : 'hidden'; e._o = v; } }
+  // redondea a 4 px de pantalla: la máscara de la oscuridad y el iris solo se vuelven a pintar si cambian de verdad
+  function px4(v) { return Math.round(v * u / 4) * 4; }
   function ponerEn(e, p, rot, esc, esy) {
     var v = 'translate(' + f(p[0] * u) + 'px,' + f(p[1] * u) + 'px)' + (rot ? ' rotate(' + rot.toFixed(2) + 'deg)' : '') +
       (esy != null ? ' scale(' + (esc == null ? 1 : esc).toFixed(4) + ',' + esy.toFixed(4) + ')' : (esc != null && esc !== 1 ? ' scale(' + esc.toFixed(4) + ')' : ''));
@@ -110,7 +113,7 @@
   }
   // el iris del cine mudo: el cuadro se recorta en un círculo (null = abierto)
   function ponerIris(pl, ir) {
-    var v = ir ? 'circle(' + f(Math.max(0, ir[2]) * u) + 'px at ' + f(ir[0] * u) + 'px ' + f(ir[1] * u) + 'px)' : 'none';
+    var v = ir ? 'circle(' + px4(Math.max(0, ir[2])) + 'px at ' + px4(ir[0]) + 'px ' + px4(ir[1]) + 'px)' : 'none';
     if (pl.clip !== v) { pl.raiz.style.clipPath = v; pl.raiz.style.webkitClipPath = v; pl.clip = v; }
   }
   // radio del iris: abre (de 0 a todo) o cierra (de todo a 0) entre a y b
@@ -120,7 +123,7 @@
   // (hoyo[4], si viene: dónde empieza la orilla en %, para una luz suave como la de una vela)
   function ponerOscuro(o, op, hoyo) {
     opac(o, op);
-    var v = hoyo && op > 0 ? 'radial-gradient(' + f(Math.max(1, hoyo[2]) * u) + 'px ' + f(Math.max(1, hoyo[3]) * u) + 'px at ' + f(hoyo[0] * u) + 'px ' + f(hoyo[1] * u) + 'px, transparent ' + (hoyo[4] != null ? hoyo[4] : 96) + '%, #000 100%)' : 'none';
+    var v = hoyo && op > 0 ? 'radial-gradient(' + Math.max(4, px4(hoyo[2])) + 'px ' + Math.max(4, px4(hoyo[3])) + 'px at ' + px4(hoyo[0]) + 'px ' + px4(hoyo[1]) + 'px, transparent ' + (hoyo[4] != null ? hoyo[4] : 96) + '%, #000 100%)' : 'none';
     if (o._m !== v) { o.style.webkitMaskImage = v; o.style.maskImage = v; o._m = v; }
   }
   function hoyoDe(c, x, y, rx, ry) { var p = enPantalla(c, 1, x, y); return [p[0], p[1], rx * c[2], ry * c[2]]; }
@@ -217,10 +220,10 @@
     p.ang.propsB = -(p.ang.homB + p.ang.codoB) - p.ang.cuerpo;
     ['homA', 'codoA', 'homB', 'codoB', 'cadA', 'rodA', 'cadB', 'rodB', 'tobA', 'tobB', 'cuello'].forEach(function (n) {
       var js = n === 'cuello' ? [p.j.cuello, p.j.cuelloAtras] : [p.j[n]];
-      var v = 'rotate(' + p.ang[n].toFixed(2) + 'deg)';
+      var v = 'rotate(' + (Math.round(p.ang[n] * 4) / 4) + 'deg)';
       js.forEach(function (e) { if (e && e._t !== v) { e.style.transform = v; e._t = v; } });
     });
-    ['propsA', 'propsB'].forEach(function (n) { var v = 'rotate(' + (p.ang[n] - (pos.rot || 0)).toFixed(2) + 'deg)'; if (p[n]._t !== v) { p[n].style.transform = v; p[n]._t = v; } });
+    ['propsA', 'propsB'].forEach(function (n) { var v = 'rotate(' + (Math.round((p.ang[n] - (pos.rot || 0)) * 4) / 4) + 'deg)'; if (p[n]._t !== v) { p[n].style.transform = v; p[n]._t = v; } });
     var rot = (pos.rot || 0) + p.ang.cuerpo, esc = pos.esc || 1, esx = pos.esx == null ? 1 : pos.esx;
     var tr = 'translate(' + f(pos.x * u) + 'px,' + f(pos.y * u) + 'px) rotate(' + rot.toFixed(2) + 'deg)' + (esc !== 1 || esx !== 1 ? ' scale(' + (esc * esx).toFixed(4) + ',' + esc.toFixed(4) + ')' : '');
     if (p.raiz._t !== tr) { p.raiz.style.transform = tr; p.raiz._t = tr; }
@@ -1162,7 +1165,7 @@
           if (t >= 175.4) { var mv = manoMundo(a, 'B'); src = [mv[0], mv[1] - 100]; R0 = mezcla(200, 430, rampa(t, 175.4, 176.8)); }
           else if (t >= 174.7) { var mc = manoMundo(a, 'A'); src = [mc[0], mc[1] - 72]; R0 = 200 * rampa(t, 174.7, 174.8); }
         } else { src = [velaPiso[0], velaPiso[1] - 182]; R0 = 440 + 200 * crece; }
-        if (src) { R0 *= 1 + Math.sin(t * 11) * .02; hoyo = hoyoDe(c, src[0], src[1], R0, R0 * 1.05); hoyo.push(28); } else oscuro = 1;
+        if (src) { hoyo = hoyoDe(c, src[0], src[1], R0, R0 * 1.05); hoyo.push(28); } else oscuro = 1;
       }
       ponerOscuro(P5.oscuro, oscuro, hoyo);
       // ---- relámpagos: afuera de la ventana y en el fuerte
@@ -1489,7 +1492,15 @@
   }
 
   // ---------------------------------------------------------------- tiempo, medidas, dedo
-  function ahora() { return window.__ndT != null ? window.__ndT : audio.currentTime; }
+  var relojT = null, relojReal = null;
+  function ahora(dt) {
+    if (window.__ndT != null) return window.__ndT;
+    var r = audio.currentTime;
+    if (relojT == null || audio.paused || audio.seeking || dt == null) { relojT = r; relojReal = r; return r; }
+    relojT += dt * (audio.playbackRate || 1);
+    if (r !== relojReal) { relojReal = r; var err = r - relojT; relojT = Math.abs(err) > .3 ? r : relojT + err * .1; }
+    return relojT;
+  }
   function medir() {
     var vw = innerWidth, vh = innerHeight;
     u = Math.min(Math.max(vw / 900, vh / 1600), vh / 1300);
@@ -1518,7 +1529,7 @@
     requestAnimationFrame(bucle);
     var dt = Math.min(.1, (ts - (ultimoTs || ts)) / 1000);
     ultimoTs = ts;
-    var t = ahora(), salto = antesT == null || Math.abs(t - antesT) > .5;
+    var t = ahora(dt), salto = antesT == null || Math.abs(t - antesT) > .5;
     antesT = t;
     var kd = 1 - Math.exp(-dt * 2);
     deriva.x += (objetivoDeriva.x - deriva.x) * kd; deriva.y += (objetivoDeriva.y - deriva.y) * kd;
